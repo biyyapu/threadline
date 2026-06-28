@@ -1,0 +1,17 @@
+Sprint Planning — June 24, 2026
+
+Priya opened the call by reviewing last sprint's velocity. We shipped 32 points against a 35 point commitment.
+
+The system should allow managers to export reports as CSV, not just PDF. This came up twice from the Northwind account team.
+
+Daniel will own the CSV export work and needs to support it by end of next sprint.
+
+We discussed the onboarding drop-off issue. Conversion from signup to first dashboard view is currently 61%. The goal is to increase activation rate by 15% this quarter.
+
+Action item: Sarah Chen will follow up with the Northwind account team to confirm the exact CSV columns they need.
+
+The system must support role-based permissions before we can sell to enterprise accounts — this is blocking two deals currently in late-stage negotiation.
+
+Marcus raised that our current API response time SLA is 400ms p95, and we are currently at 620ms. We need to reduce response time by at least 35% before the enterprise rollout.
+
+Next steps: Priya will draft the updated requirements doc and circulate it by Thursday. Daniel needs to scope the CSV export ticket. Sarah Chen should report back on Northwind's requirements by Friday.

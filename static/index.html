@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Threadline — A context layer for business requirements</title>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --accent: #4a47a3;
+    --accent-light: #ecebfa;
+    --line: #e2e2ec;
+    --bg: #fafafc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    padding: 0 24px 60px;
+  }
+  header {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 36px 0 12px;
+  }
+  header h1 { font-size: 28px; margin: 0 0 4px; }
+  header p { color: #555; margin: 0; font-size: 15px; }
+  main { max-width: 920px; margin: 0 auto; }
+  .stats {
+    display: flex; gap: 14px; margin: 18px 0 28px; flex-wrap: wrap;
+  }
+  .stat {
+    background: white; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 18px; min-width: 110px;
+  }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat .label { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: .03em; }
+
+  .panel {
+    background: white; border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; margin-bottom: 24px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  input[type=text], textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit; margin-bottom: 10px;
+  }
+  textarea { min-height: 140px; resize: vertical; }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #3a3787; }
+  button.ghost { background: transparent; color: #999; padding: 4px 8px; font-weight: 400; }
+  button.ghost:hover { background: #f3f3f3; color: #c0392b; }
+
+  .search-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .search-row input { margin-bottom: 0; }
+
+  .card {
+    border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; background: white;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .card-head h3 { margin: 0; font-size: 15px; }
+  .card-head time { font-size: 12px; color: #999; }
+  .tag-row { margin-top: 10px; }
+  .tag-group { margin-bottom: 8px; }
+  .tag-group .label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #888; letter-spacing: .04em; margin-bottom: 4px; }
+  .pill {
+    display: inline-block; background: var(--accent-light); color: var(--accent);
+    border-radius: 6px; padding: 3px 9px; font-size: 12.5px; margin: 2px 4px 2px 0;
+  }
+  .pill.kpi { background: #fff2e0; color: #b8650b; }
+  .pill.action { background: #e8f6ee; color: #1f8a4d; }
+  .pill.owner { background: #eee; color: #555; font-weight: 600; margin-left: 4px; }
+  .empty { color: #999; font-size: 13px; }
+  footer { text-align: center; color: #aaa; font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧵 Threadline</h1>
+  <p>A context layer for business requirements. Meeting notes go in. Structured, searchable, permanent knowledge comes out.</p>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h2>Ingest a meeting / thread / requirements doc</h2>
+    <input type="text" id="sourceName" placeholder="Source name (e.g. Sprint Planning — June 24)" />
+    <textarea id="rawText" placeholder="Paste meeting notes, a Slack thread, or a requirements doc here..."></textarea>
+    <button onclick="ingest()">Extract Knowledge</button>
+    <span id="ingestStatus" style="margin-left:10px; font-size:13px; color:#777;"></span>
+  </div>
+
+  <div class="panel">
+    <h2>Knowledge base</h2>
+    <div class="search-row">
+      <input type="text" id="search" placeholder="Search requirements, action items, KPIs, stakeholders..." oninput="loadCards()" />
+    </div>
+    <div id="cards"></div>
+  </div>
+
+  <footer>Threadline — built as a working demo. Rule-based extraction v1 (no API key required); see README for the LLM-backed v2 seam.</footer>
+</main>
+
+<script>
+const API = "/api";
+
+async function loadStats() {
+  const r = await fetch(`${API}/stats`);
+  const s = await r.json();
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="num">${s.total_cards}</div><div class="label">Cards</div></div>
+    <div class="stat"><div class="num">${s.total_requirements}</div><div class="label">Requirements</div></div>
+    <div class="stat"><div class="num">${s.total_action_items}</div><div class="label">Action Items</div></div>
+    <div class="stat"><div class="num">${s.total_kpis}</div><div class="label">KPIs</div></div>
+    <div class="stat"><div class="num">${s.unique_stakeholders}</div><div class="label">Stakeholders</div></div>
+  `;
+}
+
+function pillList(items, cls) {
+  if (!items || items.length === 0) return '<span class="empty">none detected</span>';
+  return items.map(i => `<span class="pill ${cls||''}">${escapeHtml(i)}</span>`).join('');
+}
+
+function actionPillList(items) {
+  if (!items || items.length === 0) return '<span class="empty">none detected</span>';
+  return items.map(a => `<span class="pill action">${escapeHtml(a.text)}${a.owner ? `<span class="pill owner">${escapeHtml(a.owner)}</span>` : ''}</span>`).join('');
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.innerText = str;
+  return d.innerHTML;
+}
+
+async function loadCards() {
+  const q = document.getElementById("search").value;
+  const r = await fetch(`${API}/cards${q ? '?q=' + encodeURIComponent(q) : ''}`);
+  const cards = await r.json();
+  const container = document.getElementById("cards");
+  if (cards.length === 0) {
+    container.innerHTML = '<p class="empty">No knowledge cards yet — ingest something above to get started.</p>';
+    return;
+  }
+  container.innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="card-head">
+        <h3>${escapeHtml(c.source_name)}</h3>
+        <div>
+          <time>${c.created_at}</time>
+          <button class="ghost" onclick="removeCard(${c.id})">✕</button>
+        </div>
+      </div>
+      <div class="tag-row">
+        <div class="tag-group"><div class="label">Requirements</div>${pillList(c.requirements)}</div>
+        <div class="tag-group"><div class="label">Action Items</div>${actionPillList(c.action_items)}</div>
+        <div class="tag-group"><div class="label">KPIs / Metrics</div>${pillList(c.kpis, 'kpi')}</div>
+        <div class="tag-group"><div class="label">Stakeholders</div>${pillList(c.stakeholders)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function ingest() {
+  const source_name = document.getElementById("sourceName").value || "Untitled";
+  const text = document.getElementById("rawText").value;
+  if (!text.trim()) { alert("Paste some text first."); return; }
+  document.getElementById("ingestStatus").innerText = "Extracting...";
+  const r = await fetch(`${API}/ingest`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source_name, text })
+  });
+  if (!r.ok) {
+    document.getElementById("ingestStatus").innerText = "Error.";
+    return;
+  }
+  document.getElementById("rawText").value = "";
+  document.getElementById("sourceName").value = "";
+  document.getElementById("ingestStatus").innerText = "Done.";
+  setTimeout(() => document.getElementById("ingestStatus").innerText = "", 1500);
+  loadStats();
+  loadCards();
+}
+
+async function removeCard(id) {
+  await fetch(`${API}/cards/${id}`, { method: "DELETE" });
+  loadStats();
+  loadCards();
+}
+
+loadStats();
+loadCards();
+</script>
+</body>
+</html>

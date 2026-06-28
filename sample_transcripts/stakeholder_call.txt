@@ -1,0 +1,19 @@
+Stakeholder Requirements Call — Storage Affiliate Portal
+
+Jennifer Park from the affiliate operations team joined to walk through pain points.
+
+Users must be able to see chargeback status without emailing support. Currently this is the #1 source of inbound email volume.
+
+The system should allow affiliates to self-register for state association events instead of routing every request through HQ.
+
+Jennifer noted that affiliate satisfaction scores dropped 12% last quarter, largely tied to slow chargeback communication.
+
+Action item: Vaishmitha will document the current chargeback notification workflow end to end before any redesign starts.
+
+Tom Reyes will gather the top 10 recurring support tickets related to event registration by next week.
+
+The system needs to support bulk notification emails to affiliate groups segmented by region.
+
+KPI: reduce chargeback-related support tickets by 40% within two quarters of launch.
+
+Follow-up: Jennifer Park should confirm with legal whether chargeback dispute timelines can be automated or require manual review.
